@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi currículum</title>
+<style>
+  :root { --acento: #1f5f8b; --texto: #1d232a; --suave: #65707c; --linea: #dde2e8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecf0; color: var(--texto);
+         font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+
+  .barra { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px;
+           align-items: center; justify-content: center; padding: 10px 16px;
+           background: #fff; border-bottom: 1px solid var(--linea); }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--linea); border-radius: 6px;
+           background: #fff; color: var(--texto); padding: 5px 12px; }
+  button:hover { border-color: var(--acento); color: var(--acento); }
+  button.principal { background: var(--acento); border-color: var(--acento); color: #fff; }
+  .barra label { display: flex; align-items: center; gap: 6px; }
+  #color { width: 34px; height: 28px; padding: 0; border: 0; background: none; }
+  #estado { color: var(--suave); font-size: 12px; }
+
+  .hoja { width: min(210mm, calc(100% - 32px)); min-height: 297mm; margin: 24px auto;
+          padding: 16mm; background: #fff; box-shadow: 0 4px 24px rgb(0 0 0 / .12); }
+
+  [contenteditable] { outline: none; border-radius: 3px; min-width: 1ch; white-space: pre-wrap;
+                      overflow-wrap: anywhere; }
+  [contenteditable]:hover { background: #f2f5f8; }
+  [contenteditable]:focus { background: #fff8dc; }
+  [contenteditable]:empty::before { content: attr(data-ayuda); color: #a3acb6; }
+
+  header { display: flex; gap: 20px; align-items: center; padding-bottom: 14px;
+           border-bottom: 3px solid var(--acento); }
+  header .datos { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.2; }
+  .puesto { color: var(--acento); font-size: 16px; font-weight: 600; }
+  .contactos { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; color: var(--suave); }
+  .contacto { display: flex; align-items: center; gap: 4px; }
+
+  .foto { width: 105px; height: 105px; flex: none; border-radius: 50%; overflow: hidden; padding: 0;
+          border: 2px dashed var(--linea); color: var(--suave); font-size: 12px; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .foto.con-imagen { border: 0; }
+
+  section { margin-top: 20px; }
+  .cabecera { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--linea);
+              margin-bottom: 8px; break-after: avoid; }
+  h2 { flex: 1; margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .08em;
+       color: var(--acento); }
+
+  .entrada { display: grid; grid-template-columns: 130px 1fr; gap: 14px; margin-bottom: 12px;
+             break-inside: avoid; }
+  .fecha { color: var(--suave); font-size: 12.5px; }
+  .titulo { font-weight: 600; }
+  .lugar { color: var(--suave); }
+
+  ul.etiquetas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  ul.etiquetas li { display: flex; align-items: center; gap: 4px; padding: 2px 10px;
+                    border: 1px solid var(--linea); border-radius: 20px; break-inside: avoid; }
+
+  /* Controles de edición: aparecen al pasar el ratón */
+  .controles { display: inline-flex; gap: 2px; opacity: 0; }
+  .controles button, .quitar { padding: 0 6px; font-size: 12px; line-height: 1.6; }
+  .quitar { opacity: 0; border: 0; background: none; color: var(--suave); }
+  section:hover .cabecera .controles, .entrada:hover .controles,
+  li:hover .quitar, .contacto:hover .quitar,
+  .controles:focus-within, .quitar:focus { opacity: 1; }
+  .anadir { margin-top: 4px; font-size: 12px; border-style: dashed; color: var(--suave); }
+
+  @media (hover: none) { .controles, .quitar { opacity: 1; } }
+  @media (max-width: 600px) {
+    .hoja { padding: 18px; }
+    header { flex-direction: column-reverse; align-items: flex-start; }
+    .entrada { grid-template-columns: 1fr; gap: 2px; }
+  }
+
+  @page { size: A4; margin: 14mm; }
+  @media print {
+    body { background: #fff; font-size: 10.5pt;
+           -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .barra, .controles, .quitar, .anadir, .foto:not(.con-imagen) { display: none !important; }
+    .hoja { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+    [contenteditable] { background: none !important; }
+    [contenteditable]:empty::before { content: none; }
+    header { flex-direction: row; align-items: center; }
+    .entrada { grid-template-columns: 130px 1fr; gap: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="barra">
+  <button class="principal" id="imprimir">Descargar PDF</button>
+  <button id="guardar">Guardar copia</button>
+  <button id="abrir">Abrir copia</button>
+  <button id="nueva-lista">+ Sección de etiquetas</button>
+  <button id="nueva-entradas">+ Sección con fechas</button>
+  <button id="nueva-texto">+ Sección de texto</button>
+  <label>Color <input type="color" id="color"></label>
+  <button id="deshacer" hidden>Deshacer borrado</button>
+  <button id="reiniciar">Reiniciar</button>
+  <span id="estado" role="status"></span>
+</nav>
+
+<main class="hoja" id="cv"></main>
+
+<input type="file" id="archivo-copia" accept=".json,application/json" hidden>
+<input type="file" id="archivo-foto" accept="image/*" hidden>
+
+<script>
+const CLAVE = "cv-editable";
+
+const EJEMPLO = {
+  color: "#1f5f8b",
+  foto: "",
+  nombre: "Tu nombre",
+  puesto: "Puesto o profesión",
+  contactos: ["correo@ejemplo.com", "+34 600 000 000", "Ciudad, País", "linkedin.com/in/tu-usuario"],
+  secciones: [
+    { tipo: "texto", titulo: "Perfil",
+      texto: "Resume en dos o tres líneas quién eres, qué sabes hacer y qué buscas." },
+    { tipo: "entradas", titulo: "Experiencia", items: [
+      { fecha: "2024 – Actualidad", titulo: "Puesto", lugar: "Empresa · Ciudad",
+        texto: "Describe tus funciones y logros principales." } ] },
+    { tipo: "entradas", titulo: "Formación", items: [
+      { fecha: "2020 – 2024", titulo: "Título o curso", lugar: "Centro de estudios", texto: "" } ] },
+    { tipo: "lista", titulo: "Habilidades", items: ["Habilidad 1", "Habilidad 2", "Habilidad 3"] },
+    { tipo: "lista", titulo: "Idiomas", items: ["Español – nivel", "Inglés – nivel"] }
+  ]
+};
+
+const copiar = (x) => JSON.parse(JSON.stringify(x));
+const $ = (id) => document.getElementById(id);
+
+// Convierte cualquier JSON cargado en datos con la forma esperada.
+function normalizar(d) {
+  if (!d || !Array.isArray(d.secciones)) throw new Error("No es una copia de este currículum");
+  const t = (v) => typeof v === "string" ? v : "";
+  const lista = (v) => Array.isArray(v) ? v : [];
+  return {
+    color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : EJEMPLO.color,
+    foto: t(d.foto).startsWith("data:image/") ? d.foto : "",
+    nombre: t(d.nombre),
+    puesto: t(d.puesto),
+    contactos: lista(d.contactos).map(t),
+    secciones: d.secciones.map((s) => {
+      const base = { titulo: t(s.titulo) };
+      if (s.tipo === "texto") return { ...base, tipo: "texto", texto: t(s.texto) };
+      if (s.tipo === "lista") return { ...base, tipo: "lista", items: lista(s.items).map(t) };
+      return { ...base, tipo: "entradas", items: lista(s.items).map((e) => ({
+        fecha: t(e.fecha), titulo: t(e.titulo), lugar: t(e.lugar), texto: t(e.texto) })) };
+    })
+  };
+}
+
+function cargar() {
+  try {
+    const guardado = localStorage.getItem(CLAVE);
+    if (guardado) return normalizar(JSON.parse(guardado));
+  } catch (e) { console.warn("No se pudo leer lo guardado", e); }
+  return copiar(EJEMPLO);
+}
+
+let datos = cargar();
+let borrado = null;
+
+function guardarLocal() {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(datos));
+    $("estado").textContent = "Guardado en este navegador";
+  } catch {
+    $("estado").textContent = "No se pudo guardar: usa «Guardar copia»";
+  }
+}
+
+function el(etiqueta, clase, ...hijos) {
+  const n = document.createElement(etiqueta);
+  if (clase) n.className = clase;
+  n.append(...hijos);
+  return n;
+}
+
+function campo(objeto, clave, ayuda, etiqueta = "div", clase = "") {
+  const n = el(etiqueta, clase);
+  n.contentEditable = "plaintext-only";
+  n.dataset.ayuda = ayuda;
+  n.setAttribute("aria-label", ayuda);
+  n.textContent = objeto[clave];
+  n.addEventListener("input", () => {
+    const valor = n.innerText.replace(/\n$/, "");
+    objeto[clave] = valor;
+    if (!valor) n.textContent = "";
+    guardarLocal();
+  });
+  return n;
+}
+
+function boton(texto, titulo, accion, clase = "") {
+  const b = el("button", clase, texto);
+  b.type = "button";
+  b.title = titulo;
+  b.setAttribute("aria-label", titulo);
+  b.addEventListener("click", accion);
+  return b;
+}
+
+function cambiar() { guardarLocal(); pintar(); }
+
+function borrar(lista, i) {
+  borrado = { lista, i, item: lista.splice(i, 1)[0] };
+  cambiar();
+}
+
+function mover(lista, i, paso) {
+  const j = i + paso;
+  if (j < 0 || j >= lista.length) return;
+  [lista[i], lista[j]] = [lista[j], lista[i]];
+  cambiar();
+}
+
+function controles(lista, i, nombre) {
+  return el("span", "controles",
+    boton("↑", "Subir " + nombre, () => mover(lista, i, -1)),
+    boton("↓", "Bajar " + nombre, () => mover(lista, i, 1)),
+    boton("✕", "Borrar " + nombre, () => borrar(lista, i)));
+}
+
+function pintarCabecera() {
+  const foto = boton("", "Cambiar foto", () => $("archivo-foto").click(), "foto");
+  const bloqueFoto = el("div", "", foto);
+  bloqueFoto.style.textAlign = "center";
+  if (datos.foto) {
+    const img = el("img");
+    img.src = datos.foto;
+    img.alt = "Foto";
+    foto.append(img);
+    foto.classList.add("con-imagen");
+    bloqueFoto.append(boton("Quitar foto", "Quitar foto",
+      () => { datos.foto = ""; cambiar(); }, "quitar"));
+  } else {
+    foto.append("+ Foto");
+  }
+
+  const contactos = el("div", "contactos");
+  datos.contactos.forEach((_, i) => contactos.append(el("span", "contacto",
+    campo(datos.contactos, i, "Contacto", "span"),
+    boton("✕", "Borrar contacto", () => borrar(datos.contactos, i), "quitar"))));
+  contactos.append(boton("+ contacto", "Añadir contacto",
+    () => { datos.contactos.push(""); cambiar(); }, "anadir"));
+
+  return el("header", "",
+    el("div", "datos",
+      campo(datos, "nombre", "Nombre y apellidos", "h1"),
+      campo(datos, "puesto", "Puesto o profesión", "div", "puesto"),
+      contactos),
+    bloqueFoto);
+}
+
+function pintarSeccion(s, n) {
+  const sec = el("section", "", el("div", "cabecera",
+    campo(s, "titulo", "Título de la sección", "h2"),
+    controles(datos.secciones, n, "sección")));
+
+  if (s.tipo === "texto") {
+    sec.append(campo(s, "texto", "Escribe aquí"));
+  } else if (s.tipo === "lista") {
+    const ul = el("ul", "etiquetas");
+    s.items.forEach((_, i) => ul.append(el("li", "",
+      campo(s.items, i, "Elemento", "span"),
+      boton("✕", "Borrar elemento", () => borrar(s.items, i), "quitar"))));
+    sec.append(ul, boton("+ Añadir", "Añadir elemento",
+      () => { s.items.push(""); cambiar(); }, "anadir"));
+  } else {
+    s.items.forEach((e, i) => sec.append(el("div", "entrada",
+      el("div", "",
+        campo(e, "fecha", "Fechas", "div", "fecha"),
+        controles(s.items, i, "entrada")),
+      el("div", "",
+        campo(e, "titulo", "Título", "div", "titulo"),
+        campo(e, "lugar", "Empresa o centro", "div", "lugar"),
+        campo(e, "texto", "Descripción (opcional)")))));
+    sec.append(boton("+ Añadir", "Añadir entrada",
+      () => { s.items.push({ fecha: "", titulo: "", lugar: "", texto: "" }); cambiar(); }, "anadir"));
+  }
+  return sec;
+}
+
+function aplicarColor() {
+  document.documentElement.style.setProperty("--acento", datos.color);
+  $("color").value = datos.color;
+}
+
+function pintar() {
+  aplicarColor();
+  $("cv").replaceChildren(pintarCabecera(), ...datos.secciones.map(pintarSeccion));
+  $("deshacer").hidden = !borrado;
+}
+
+function nuevaSeccion(seccion) {
+  datos.secciones.push(seccion);
+  cambiar();
+  $("cv").lastElementChild.scrollIntoView({ behavior: "smooth" });
+}
+
+$("nueva-lista").onclick = () => nuevaSeccion({ tipo: "lista", titulo: "Nueva sección", items: [""] });
+$("nueva-entradas").onclick = () => nuevaSeccion({ tipo: "entradas", titulo: "Nueva sección",
+  items: [{ fecha: "", titulo: "", lugar: "", texto: "" }] });
+$("nueva-texto").onclick = () => nuevaSeccion({ tipo: "texto", titulo: "Nueva sección", texto: "" });
+
+$("color").oninput = (ev) => { datos.color = ev.target.value; aplicarColor(); guardarLocal(); };
+
+$("deshacer").onclick = () => {
+  borrado.lista.splice(borrado.i, 0, borrado.item);
+  borrado = null;
+  cambiar();
+};
+
+$("reiniciar").onclick = () => {
+  if (!confirm("Se borrará todo lo que has escrito y volverá el ejemplo. ¿Continuar?")) return;
+  datos = copiar(EJEMPLO);
+  borrado = null;
+  cambiar();
+};
+
+// El título de la página es el nombre que propone el navegador para el PDF.
+$("imprimir").onclick = () => print();
+addEventListener("beforeprint", () => { document.title = "CV - " + (datos.nombre || "sin nombre"); });
+addEventListener("afterprint", () => { document.title = "Mi currículum"; });
+
+$("guardar").onclick = () => {
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" }));
+  a.download = "cv-datos.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+$("abrir").onclick = () => $("archivo-copia").click();
+$("archivo-copia").onchange = async (ev) => {
+  const archivo = ev.target.files[0];
+  ev.target.value = "";
+  if (!archivo) return;
+  try {
+    const nuevos = normalizar(JSON.parse(await archivo.text()));
+    if (!confirm("Se sustituirá el currículum actual por la copia. ¿Continuar?")) return;
+    datos = nuevos;
+    borrado = null;
+    cambiar();
+  } catch {
+    alert("No se pudo abrir: el archivo no es una copia válida.");
+  }
+};
+
+// La foto se reduce para que quepa en el almacenamiento del navegador.
+$("archivo-foto").onchange = async (ev) => {
+  const archivo = ev.target.files[0];
+  ev.target.value = "";
+  if (!archivo) return;
+  try {
+    const imagen = await createImageBitmap(archivo);
+    const escala = Math.min(1, 400 / Math.max(imagen.width, imagen.height));
+    const lienzo = el("canvas");
+    lienzo.width = Math.round(imagen.width * escala);
+    lienzo.height = Math.round(imagen.height * escala);
+    const ctx = lienzo.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+    datos.foto = lienzo.toDataURL("image/jpeg", 0.85);
+    cambiar();
+  } catch {
+    alert("No se pudo leer esa imagen.");
+  }
+};
+
+pintar();
+</script>
+</body>
+</html>
